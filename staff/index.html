@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Staff (사내 시스템) · GentleCore</title>
+<style>
+:root{--bg:#F6F5F2;--panel:#FFFFFF;--ink:#1B1A18;--sub:#6E6A63;--line:#E6E3DD;--accent:#E8590C}
+@media (prefers-color-scheme:dark){:root{--bg:#141312;--panel:#1E1D1B;--ink:#F2F0EC;--sub:#A29D94;--line:#33302C;--accent:#FF7A33}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px clamp(20px,5vw,40px)}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;text-decoration:none;color:inherit}
+.brand span{color:var(--accent)}
+h1{font-size:26px;letter-spacing:-.02em;margin:28px 0 4px}
+.sub{color:var(--sub);margin:0 0 24px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sys{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-decoration:none;color:inherit}
+.sys:hover{border-color:var(--accent)}
+.sys b{font-size:18px}
+.sys span{display:block;color:var(--sub);font-size:14px;margin-top:2px}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="../">Gentle<span>Core</span></a>
+  <h1>Staff systems (사내 시스템)</h1>
+  <p class="sub">Sign-in is required inside each system. (각 시스템 안에서 로그인이 필요합니다.)</p>
+  <a class="sys" href="work/">
+    <b>Work — Attendance (근태 관리) →</b>
+    <span>Clock in and out, dashboard, leave and shared calendar. (출퇴근, 대시보드, 휴가, 공유 달력)</span>
+  </a>
+</main>
+</body>
+</html>

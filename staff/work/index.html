@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GentleCore Work (근태 관리)</title>
+<style>
+:root{
+  --bg:#F6F5F2;--panel:#FFFFFF;--ink:#1B1A18;--sub:#6E6A63;--line:#E6E3DD;
+  --accent:#E8590C;--accent-ink:#FFFFFF;--soft:#FFF1E8;
+  --work:#2B8A3E;--work-soft:#E6F4EA;--rest:#B86E00;--rest-soft:#FFF3D6;--bad:#C92A2A;
+  --cal:#1864AB;--cal-soft:#E7F0FA;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141312;--panel:#1E1D1B;--ink:#F2F0EC;--sub:#A29D94;--line:#33302C;
+  --accent:#FF7A33;--accent-ink:#1B1A18;--soft:#3A2416;
+  --work:#69DB7C;--work-soft:#16301C;--rest:#FFC078;--rest-soft:#3A2C10;--bad:#FF8787;
+  --cal:#74C0FC;--cal-soft:#15283A;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:800;font-size:18px;padding:0 10px 18px;letter-spacing:-.02em}
+.brand span{color:var(--accent)}
+.nav{border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;color:var(--sub);font-weight:600;white-space:nowrap}
+.nav:hover{background:var(--bg)}
+.nav[aria-current=page]{background:var(--soft);color:var(--accent)}
+.note{margin-top:auto;font-size:12px;color:var(--sub);padding:10px}
+main{padding:32px clamp(16px,4vw,48px);max-width:1100px;width:100%;min-width:0}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+.sub{color:var(--sub);margin:4px 0 24px}
+h2{font-size:14px;margin:0 0 14px;color:var(--sub);font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.card+.card,.grid+.card,.card+.grid{margin-top:16px}
+.grid .card+.card{margin-top:0}
+.clock{font-size:52px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.badge{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--bg);color:var(--sub)}
+.badge.work{background:var(--work-soft);color:var(--work)}
+.badge.rest{background:var(--rest-soft);color:var(--rest)}
+.worked{margin:14px 0 18px;color:var(--sub)}
+.worked b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--panel);padding:10px 16px;border-radius:10px;font-weight:700}
+.btn:hover{border-color:var(--sub)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:4px 9px;font-size:13px;font-weight:600}
+.in{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-width:0}
+td .in{padding:4px 6px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:130px;align-items:end}
+.bar{text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:12px;color:var(--sub)}
+.bar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:var(--line);min-height:3px}
+.bar.today i{background:var(--accent)}
+.bar.today{color:var(--ink);font-weight:700}
+.meter{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:14px 0 8px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.goal{font-size:13px;color:var(--sub)}
+.empty{color:var(--sub);margin:0}
+.banner{background:var(--rest-soft);color:var(--rest);border-radius:var(--r);padding:14px 18px;margin-bottom:16px}
+.who{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.who small{color:var(--sub);font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--bg);border-radius:10px;padding:10px 12px}
+.tile small{display:block;color:var(--sub);font-size:12px}
+.tile b{font-size:17px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);white-space:nowrap}
+th{border-top:0;color:var(--sub);font-size:13px}
+.scroll{overflow-x:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{font-size:12px;color:var(--sub);text-align:center;padding:4px 0}
+.cell{min-height:86px;border:1px solid var(--line);border-radius:8px;padding:5px;font-size:12px;overflow:hidden}
+.cell.off{border-color:transparent}
+.cell.now{border-color:var(--accent)}
+.cell b{display:block;font-size:13px}
+.chip{display:block;border-radius:5px;padding:1px 5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.w{background:var(--work-soft);color:var(--work)}
+.chip.l{background:var(--rest-soft);color:var(--rest);font-weight:700}
+.chip.g{background:var(--cal-soft);color:var(--cal)}
+.wk{display:grid;grid-template-columns:58px repeat(7,minmax(0,1fr));gap:3px 4px;min-width:660px}
+.gut{font-size:11px;color:var(--sub);line-height:1.2}
+.hr{height:28px}
+.daycol{position:relative;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 28px);border-radius:4px}
+.blk{position:absolute;font-size:11px;line-height:1.2;overflow:hidden;border-radius:4px;padding:1px 3px}
+.p0{background:var(--soft);color:var(--accent)}
+.p1{background:var(--cal-soft);color:var(--cal)}
+.free{font-size:11px;white-space:pre-line;color:var(--work);font-variant-numeric:tabular-nums}
+.dow.nowd{color:var(--accent);font-weight:700}
+.legend{font-size:12px;color:var(--sub);margin-top:10px}
+.legend .chip{display:inline-block;margin:0 8px 0 0}
+form.set{display:grid;gap:14px;max-width:460px}
+form.set label{display:grid;gap:5px;font-size:13px;color:var(--sub);font-weight:600}
+.gate{min-height:100vh;display:grid;place-items:center;padding:16px}
+.gate .card{width:100%;max-width:380px}
+.msg{color:var(--bad);min-height:1.5em;margin:10px 0 0;font-size:14px}
+.en{font-weight:400;opacity:.7;font-size:.85em}
+.steps{margin:0 0 14px;padding-left:20px;display:grid;gap:10px}
+a.btn{text-decoration:none;display:inline-block;margin-top:6px}
+button.banner{display:block;width:100%;text-align:left;border:0;font-weight:700}
+.link{border:0;background:none;color:var(--accent);font-weight:700;padding:0}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  aside{flex-direction:row;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px;overflow-x:auto}
+  .brand{padding:0 10px 0 4px;white-space:nowrap}.note{display:none}
+  .grid{grid-template-columns:1fr}.clock{font-size:42px}.cell{min-height:64px;padding:3px}
+}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="brand" style="padding-left:0">GentleCore <span>Work</span></div>
+    <form class="set" id="auth">
+      <label id="lname" hidden>Name (이름) <input class="in" id="aname" autocomplete="name" maxlength="20"></label>
+      <label>Email (이메일) <input class="in" id="aemail" type="email" autocomplete="email" required></label>
+      <label>Password (비밀번호) <input class="in" id="apass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="btn primary" id="ago">Log in (로그인)</button>
+    </form>
+    <p class="msg" id="gmsg" role="alert"></p>
+    <p class="sub" style="margin:8px 0 0"><span id="swaptxt">First time? (처음이신가요?)</span> <button class="link" id="swap" type="button">Sign up (회원가입)</button></p>
+    <p class="sub" style="margin:6px 0 0"><button class="link" id="forgot" type="button">Forgot password? (비밀번호 재설정 메일 받기)</button></p>
+  </div>
+</div>
+
+<div class="gate" id="reset" hidden>
+  <div class="card">
+    <div class="brand" style="padding-left:0">GentleCore <span>Work</span></div>
+    <form class="set" id="newpw">
+      <label>New password, 8+ characters (새 비밀번호, 8자 이상) <input class="in" id="npass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn primary">Save new password (새 비밀번호 저장)</button>
+    </form>
+    <p class="msg" id="rmsg" role="alert"></p>
+  </div>
+</div>
+
+<div class="gate" id="wait" hidden>
+  <div class="card">
+    <div class="brand" style="padding-left:0">GentleCore <span>Work</span></div>
+    <h1 style="font-size:20px">Waiting for approval<br><span class="en">(승인을 기다리는 중입니다)</span></h1>
+    <p class="sub">You can start once the admin approves you. Refresh this page afterwards.<br>(관리자가 승인하면 사용할 수 있습니다. 승인 후 이 화면을 새로 고쳐 주세요.)</p>
+    <div class="row"><button class="btn primary" onclick="location.reload()">Refresh (새로 고침)</button><button class="btn" data-out>Log out (로그아웃)</button></div>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside>
+    <div class="brand">GentleCore <span>Work</span></div>
+    <button class="nav" data-view="home" aria-current="page">Today <span class="en">(오늘)</span></button>
+    <button class="nav" data-view="dash">Dashboard <span class="en">(근태 대시보드)</span></button>
+    <button class="nav" data-view="cal">Calendar <span class="en">(달력·휴가)</span></button>
+    <button class="nav" data-view="set">Settings <span class="en">(설정)</span></button>
+    <p class="note" id="whoami"></p>
+  </aside>
+  <main>
+    <section id="v-home">
+      <h1 id="hello"></h1><p class="sub" id="today"></p>
+      <button class="banner" id="pend" type="button" hidden></button>
+      <div class="banner" id="fix" hidden></div>
+      <div class="grid">
+        <div class="card">
+          <h2>Attendance (출퇴근)</h2>
+          <div class="clock" id="clock" aria-hidden="true"></div>
+          <p style="margin:10px 0 0"><span class="badge" id="status" role="status"></span></p>
+          <p class="worked">Worked today (오늘 근무) <b id="worked"></b> <span id="times"></span></p>
+          <div class="row" id="actions"></div>
+        </div>
+        <div class="card">
+          <h2>My week (이번 주 내 근무)</h2>
+          <div class="bars" id="bars"></div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="goal" id="weeksum"></div>
+        </div>
+      </div>
+      <div class="card"><h2>Right now (지금 우리)</h2><div id="team"></div></div>
+    </section>
+
+    <section id="v-dash" hidden>
+      <div class="row between"><div><h1>Dashboard <span class="en">(근태 대시보드)</span></h1><p class="sub">Clock-in/out times and hours worked, totalled automatically by month.<br>(출퇴근 시각과 근무시간을 월별로 자동 집계합니다.)</p></div>
+        <input class="in" type="month" data-month aria-label="Month (조회 월)"></div>
+      <div class="grid" id="stats"></div>
+      <div class="card">
+        <h2>Daily log (일별 기록) <span style="font-weight:400">· You can edit your own times here; clear Out to undo a clock-out (내 기록의 출근·퇴근 시각은 바로 고칠 수 있습니다. 퇴근을 취소하려면 Out을 지우세요)</span></h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Date (날짜)</th><th>Name (이름)</th><th>In (출근)</th><th>Out (퇴근)</th><th>Break (휴게)</th><th>Overtime (초과근무)</th><th>Total (합계)</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="v-cal" hidden>
+      <div class="row between"><div><h1>Calendar &amp; Leave <span class="en">(달력·휴가)</span></h1><p class="sub">Work hours, leave and Google Calendar events in one calendar.<br>(근무, 휴가, 구글 캘린더 일정을 한 달력에서 봅니다.)</p></div>
+        <input class="in" type="month" data-month aria-label="Month (조회 월)"></div>
+      <div class="card">
+        <div class="cal" id="cal"></div>
+        <p class="legend"><span class="chip w">Work hours (근무시간)</span><span class="chip l">Leave (휴가)</span><span class="chip g">Google Calendar (구글 캘린더)</span><span id="gnote"></span></p>
+      </div>
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px">
+          <h2 style="margin:0">Schedules (일정 비교) <span id="wkttl" style="font-weight:400"></span></h2>
+          <div class="row"><button class="btn small" id="wkprev" type="button" aria-label="Previous week (이전 주)">◀</button><button class="btn small" id="wknow" type="button">This week (이번 주)</button><button class="btn small" id="wknext" type="button" aria-label="Next week (다음 주)">▶</button></div>
+        </div>
+        <div class="scroll"><div class="wk" id="wk"></div></div>
+        <p class="legend" id="wklegend"></p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>Add leave (휴가 등록)</h2>
+          <form class="row" id="addleave">
+            <input class="in" type="date" id="lday" aria-label="Leave date (휴가 날짜)" required>
+            <select class="in" id="lamt" aria-label="Leave type (휴가 종류)"><option value="1">Full day (연차 1일)</option><option value="0.5">Half day (반차 0.5일)</option><option value="0.25">Quarter day (반반차 0.25일)</option></select>
+            <input class="in" id="lnote" placeholder="Note (메모)" aria-label="Note (메모)" maxlength="40" style="flex:1">
+            <button class="btn primary">Add (등록)</button>
+          </form>
+          <div id="myleaves" style="margin-top:12px"></div>
+        </div>
+        <div class="card"><h2>Leave balance (연차 현황)</h2><div id="leavesum"></div></div>
+      </div>
+    </section>
+
+    <section id="v-set" hidden>
+      <h1>Settings <span class="en">(설정)</span></h1><p class="sub">Each person sets their own leave and goal.<br>(연차와 목표는 각자 정합니다.)</p>
+      <div class="card">
+        <form class="set" id="setform">
+          <label>Name (이름) <input class="in" id="sname" maxlength="20" required></label>
+          <label>Leave grant cycle (연차 부여 방식)
+            <select class="in" id="smode"><option value="year">Yearly — granted Jan 1, expires Dec 31 (년별: 1월 1일 부여, 12월 31일 소멸)</option><option value="month">Monthly — granted on the 1st, expires at month end (월별: 매월 1일 부여, 말일 소멸)</option></select></label>
+          <label>Days granted per cycle (기간마다 부여 일수) <input class="in" id="sdays" type="number" min="0" max="366" step="0.5" required></label>
+          <label>Weekly goal in hours (주간 근무 목표, 시간) <input class="in" id="sgoal" type="number" min="1" max="100" required></label>
+          <div class="row"><button class="btn primary">Save (저장)</button><button class="btn" type="button" data-out>Log out (로그아웃)</button></div>
+          <p class="msg" id="smsg" role="status" style="margin:0"></p>
+        </form>
+      </div>
+      <div class="card" id="admin" hidden><h2>Member approval (회원 승인)</h2><div id="members"></div></div>
+      <div class="card">
+        <h2>Connect Google Calendar (구글 캘린더 연동)</h2>
+        <p id="icalstate" style="margin:0 0 12px;font-weight:700"></p>
+        <ol class="steps">
+          <li>Open Google Calendar settings on a computer. (컴퓨터에서 구글 캘린더 설정을 엽니다.)<br>
+            <a class="btn small" href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener">Open Google Calendar settings (구글 캘린더 설정 열기) ↗</a></li>
+          <li>In the left menu, under "Settings for my calendars", click your own calendar. (왼쪽 메뉴 "내 캘린더의 설정"에서 내 캘린더를 누릅니다.)</li>
+          <li>Scroll down to "Integrate calendar" and press the copy icon next to "Secret address in iCal format". (아래로 내려 "캘린더 통합"에서 "iCal 형식의 비공개 주소" 옆 복사 아이콘을 누릅니다.)</li>
+          <li>Come back here, paste it into the box below (Ctrl+V) and press Connect. (이 화면으로 돌아와 아래 칸에 붙여 넣고(Ctrl+V) Connect를 누릅니다.)</li>
+        </ol>
+        <form class="row" id="icalform">
+          <input class="in" id="sical" type="password" autocomplete="off" required placeholder="Paste here (여기에 붙여넣기) — https://calendar.google.com/calendar/ical/…" aria-label="Secret iCal address (iCal 비공개 주소)" style="flex:1;min-width:220px">
+          <button class="btn primary">Connect (연동)</button>
+          <button class="btn" type="button" id="icaloff" hidden>Disconnect (연결 해제)</button>
+        </form>
+        <p class="msg" id="imsg" role="status"></p>
+        <p class="sub" style="margin:0">Keep this address private: anyone who has it can read your calendar. It is stored on the server and never shown again. (이 주소는 비밀로 하세요. 주소를 가진 사람은 캘린더를 읽을 수 있습니다. 서버에만 저장되고 다시 표시되지 않습니다.)</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
+<script src="config.js"></script>
+<script>
+const H=36e5, DOW='일월화수목금토', EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], LV={1:'Day off (연차)',0.5:'Half day (반차)',0.25:'Quarter day (반반차)'};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=ts=>ts?`${pad(new Date(ts).getHours())}:${pad(new Date(ts).getMinutes())}`:'–';
+const mm=m=>m==null?'–':`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const dur=ms=>`${Math.floor(ms/H)}h ${pad(Math.floor(ms%H/6e4))}m`;
+const dow=k=>{const i=new Date(k+'T00:00').getDay();return EN[i]+' '+DOW[i]};
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+
+// ---- 계산 (화면·서버와 무관한 순수 함수) ----
+// 근무시간 = (퇴근 또는 지금) − 출근 − 휴게. 열린 휴게는 같은 끝 시각까지로 계산
+const breakMs=(d,end)=>d.breaks.reduce((a,b)=>a+Math.max(0,Math.min(b.e??end,end)-b.s),0); // 휴게는 퇴근 시각까지만 센다
+// 초과근무: 퇴근한 뒤 다시 일한 구간들. 출근·퇴근은 하루 한 번만 기록한다
+const otMs=(d,now=Date.now())=>(d?.overtime||[]).reduce((a,o)=>a+Math.max(0,(o.e??now)-o.s),0);
+const workedMs=(d,now=Date.now())=>{if(!d?.in)return 0;const end=d.out??now;return Math.max(0,end-d.in-breakMs(d,end))+otMs(d,now)};
+// shortcut: 평균 퇴근 시각은 자정을 넘긴 퇴근(예: 01:00)을 이른 시각으로 계산한다, 야간 근무가 잦아지면 출근 기준 경과분으로 바꿀 것
+function stats(days){
+  const mins=ts=>{const t=new Date(ts);return t.getHours()*60+t.getMinutes()};
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const total=days.reduce((a,d)=>a+workedMs(d),0);
+  return{n:days.length,total,ot:days.reduce((a,d)=>a+otMs(d),0),avgIn:avg(days.map(d=>mins(d.in))),avgOut:avg(days.filter(d=>d.out).map(d=>mins(d.out)))};
+}
+// 연차는 기간(년 또는 월)마다 새로 부여되고 남은 것은 기간이 끝나면 소멸한다(이월 없음).
+// 그래서 "ym이 속한 기간에 쓴 휴가"만 세면 자동 소멸이 된다.
+const leaveUsed=(p,leaves,ym)=>{const pre=ym.slice(0,p.leave_mode==='month'?7:4);
+  return leaves.filter(l=>l.user_id===p.id&&l.day.startsWith(pre)).reduce((a,l)=>a+ +l.amount,0)};
+// shortcut: 여러 날 일정은 시작일에만 표시하고, 반복 일정 중 한 번만 옮기거나 지운 것은 반영하지 않는다, 달력을 일정 관리용으로 쓰게 되면 보완할 것
+// 캘린더 글자는 받아 올 때 한 번만 푼다(화면을 그릴 때마다 다시 풀지 않는다)
+function parseIcs(ics){
+  try{
+    const comp=new ICAL.Component(ICAL.parse(ics));
+    comp.getAllSubcomponents('vtimezone').forEach(z=>ICAL.TimezoneService.register(z));
+    return comp.getAllSubcomponents('vevent').map(v=>new ICAL.Event(v)).filter(ev=>!ev.isRecurrenceException());
+  }catch(e){console.warn('캘린더를 읽지 못했습니다',e);return[]}
+}
+function icsEvents(events,from,to){
+  const out=[], add=(t,ev)=>{const d=t.toJSDate();if(d>=from&&d<=to)out.push({day:dkey(d),time:t.isDate?'':hm(d.getTime()),title:ev.summary||'(제목 없음 No title)',allDay:t.isDate,s:d.getTime(),e:d.getTime()+ev.duration.toSeconds()*1e3})};
+  for(const ev of events){
+    if(!ev.isRecurring()){add(ev.startDate,ev);continue}
+    const it=ev.iterator();
+    for(let t,i=0;(t=it.next())&&i<20000;i++){if(t.toJSDate()>to)break;add(t,ev)}
+  }
+  return out;
+}
+// 바쁜 구간 [시작분,끝분] 들을 뺀 빈 구간. 30분 미만은 버린다
+function freeSlots(busy,from,to){
+  const out=[]; let t=from;
+  for(const [s,e] of busy.filter(b=>b[1]>from&&b[0]<to).sort((a,b)=>a[0]-b[0])){if(s-t>=30)out.push([t,s]);t=Math.max(t,e)}
+  if(to-t>=30)out.push([t,to]);
+  return out;
+}
+{ // 자체 검사
+  console.assert(JSON.stringify(freeSlots([[660,780],[600,720],[1200,1300],[100,200]],540,1260))==='[[540,600],[780,1200]]','freeSlots: 겹친 일정과 범위 밖 일정');
+  console.assert(freeSlots([],540,1260).length===1&&freeSlots([[0,1440]],540,1260).length===0,'freeSlots: 전부 비거나 전부 참');
+  const at=(d,h,m=0)=>new Date(2026,0,d,h,m).getTime();
+  console.assert(workedMs({in:H,out:10*H,breaks:[{s:4*H,e:5*H}]})===8*H,'workedMs: 9시간-휴게1시간');
+  console.assert(workedMs({in:H,out:null,breaks:[{s:H+10,e:null}]},H+100)===10,'workedMs: 열린 휴게');
+  console.assert(workedMs(undefined)===0,'workedMs: 기록 없음');
+  console.assert(workedMs({in:H,out:9*H,breaks:[{s:8*H,e:10*H}],overtime:[{s:12*H,e:13*H},{s:20*H,e:null}]},21*H)===9*H,'workedMs: 휴게는 퇴근까지만 + 초과근무 두 구간');
+  const s=stats([{in:at(5,9),out:at(5,18),breaks:[]},{in:at(6,10),out:at(6,20),breaks:[{s:at(6,12),e:at(6,13)}]}]);
+  console.assert(s.n===2&&s.total===18*H&&s.avgIn===570&&s.avgOut===1140&&mm(s.avgIn)==='09:30','stats: 평균 출퇴근');
+  const lv=[{user_id:'a',day:'2026-01-05',amount:1},{user_id:'a',day:'2026-02-03',amount:'0.5'},{user_id:'a',day:'2025-12-30',amount:1},{user_id:'b',day:'2026-01-05',amount:1}];
+  console.assert(leaveUsed({id:'a',leave_mode:'year'},lv,'2026-02')===1.5,'leaveUsed: 년별은 그해 것만');
+  console.assert(leaveUsed({id:'a',leave_mode:'month'},lv,'2026-02')===0.5,'leaveUsed: 월별은 그달 것만');
+  if(window.ICAL){
+    const ics='BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20260105\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:주간회의\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20260110T010000Z\r\nSUMMARY:단발\r\nEND:VEVENT\r\nEND:VCALENDAR';
+    const ev=icsEvents(parseIcs(ics),new Date(2026,0,1),new Date(2026,0,31,23,59));
+    console.assert(ev.filter(e=>e.title==='주간회의').length===4&&ev.some(e=>e.title==='단발'&&e.time&&!e.allDay&&e.e>=e.s),'icsEvents: 반복 4회 + 단발');
+  }
+}
+
+// ---- 상태 ----
+const here=location.origin+location.pathname; // 메일 링크가 돌아올 주소
+const sb=window.SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const thisMonday=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7)};
+let uid=null, me=null, P=[], A={}, L=[], ICS=[], calAt=0, recovering=false, M=dkey().slice(0,7), W=thisMonday(), signup=false;
+const team=()=>P.filter(p=>p.approved);
+// 같은 기간의 일정 목록은 한 번만 계산해 둔다. 캘린더를 새로 받으면 비운다
+const evCache=new Map();
+const eventsIn=(x,from,to)=>{const k=x.id+'|'+from.getTime()+'|'+to.getTime();if(!evCache.has(k))evCache.set(k,icsEvents(x.ev,from,to));return evCache.get(k)};
+const otOpen=d=>d.overtime.some(o=>!o.e);
+const isOpen=d=>!d.out||otOpen(d);
+const otText=d=>d.overtime.map(o=>` · OT (초과근무) ${hm(o.s)}–${o.e?hm(o.e):''}`).join('');
+const nameOf=id=>P.find(p=>p.id===id)?.name||'?';
+const mine=k=>A[uid+'|'+k];
+// 퇴근 안 한 기록이 있으면(자정을 넘긴 근무 포함) 그 기록을 이어서 다룬다
+const openKey=()=>Object.keys(A).filter(x=>x.startsWith(uid+'|')&&isOpen(A[x])).map(x=>x.split('|')[1]).sort()[0];
+const curKey=()=>openKey()||dkey();
+const onBreak=d=>d?.breaks.some(b=>!b.e);
+const fail=e=>{console.error(e);alert('Could not save or load.\n(저장하거나 불러오지 못했습니다.)\n'+(e.message||e))};
+
+async function load(quiet){
+  if(recovering)return;
+  const ys=[+M.slice(0,4),new Date().getFullYear()], from=`${Math.min(...ys)-1}-12-20`, to=`${Math.max(...ys)+1}-01-10`;
+  const [p,a,l]=await Promise.all([
+    sb.from('profiles').select('id,email,name,approved,is_admin,leave_mode,leave_days,goal_hours,has_ical').order('name'),
+    sb.from('attendance').select('*').gte('day',from).lte('day',to),
+    sb.from('leaves').select('*').gte('day',from).lte('day',to).order('day')]);
+  const err=p.error||a.error||l.error; if(err)return quiet?console.warn(err):fail(err); // 자동 새로 고침의 실패는 조용히 넘긴다
+  P=p.data; me=P.find(x=>x.id===uid); L=l.data; A={};
+  a.data.forEach(r=>A[r.user_id+'|'+r.day]={in:Date.parse(r.t_in),out:r.t_out?Date.parse(r.t_out):null,breaks:r.breaks||[],overtime:r.overtime||[]});
+  show(me?.approved?'app':'wait'); if(me?.approved){fillSettings();render()}
+}
+async function loadCalendar(){
+  const {data,error}=await sb.functions.invoke('ical');
+  ICS=error?[]:data.filter(x=>x.ics).map(x=>({id:x.id,ev:parseIcs(x.ics)})); evCache.clear(); calAt=Date.now();
+  $('gnote').textContent=error?'· Google Calendar could not be loaded (구글 캘린더를 불러오지 못했습니다)':ICS.length?'':'· Connect Google Calendar in Settings to see events (설정에서 구글 캘린더를 연동하면 일정이 보입니다)';
+  renderCal();
+}
+// d가 null이면 그날 기록을 지운다
+async function put(k,d){
+  const {error}=await(d?sb.from('attendance').upsert({user_id:uid,day:k,t_in:new Date(d.in).toISOString(),t_out:d.out?new Date(d.out).toISOString():null,breaks:d.breaks,overtime:d.overtime||[]})
+    :sb.from('attendance').delete().eq('user_id',uid).eq('day',k));
+  if(error)return fail(error); await load();
+}
+const closeBreaks=(d,at)=>d.breaks.map(b=>b.e?b:{...b,e:at});
+const act={
+  in:()=>put(dkey(),{in:Date.now(),out:null,breaks:[]}),
+  rest:()=>{const k=curKey(),d=mine(k);return put(k,{...d,breaks:[...d.breaks,{s:Date.now(),e:null}]})},
+  back:()=>{const k=curKey(),d=mine(k);return put(k,{...d,breaks:closeBreaks(d,Date.now())})},
+  out:(at=Date.now())=>{const k=curKey(),d=mine(k);return put(k,{...d,out:at,breaks:closeBreaks(d,at)})},
+  // 퇴근 뒤에 다시 일하면 초과근무 구간으로 따로 기록한다
+  otStart:()=>{const k=curKey(),d=mine(k);return put(k,{...d,overtime:[...d.overtime,{s:Date.now(),e:null}]})},
+  otEnd:()=>{const k=curKey(),d=mine(k);return put(k,{...d,overtime:d.overtime.map(o=>o.e?o:{...o,e:Date.now()})})},
+};
+const btn=(label,fn,cls='')=>el('button',{className:'btn '+cls,textContent:label,type:'button',onclick:fn});
+const state=d=>!d?['Not started (근무 전)','']:d.out?(otOpen(d)?['Overtime (초과근무 중)','work']:['Clocked out (퇴근 완료)','']):onBreak(d)?['On break (휴게 중)','rest']:['Working (근무 중)','work'];
+
+// ---- 화면 ----
+function renderPunch(){
+  const k=curKey(), d=mine(k), stale=d&&!d.out&&k!==dkey(), st=state(d);
+  $('status').textContent=st[0]; $('status').className='badge '+st[1];
+  $('times').textContent=d?`· In (출근) ${hm(d.in)}${d.out?' · Out (퇴근) '+hm(d.out):''}${otText(d)}`:'';
+  $('actions').replaceChildren(...(!d?[btn('Clock in (출근하기)',act.in,'primary')]
+    :d.out?[otOpen(d)?btn('End overtime (초과근무 종료)',act.otEnd,'primary'):btn('Start overtime (초과근무 시작)',act.otStart)]
+    :onBreak(d)?[btn('Back to work (업무 복귀)',act.back,'primary'),btn('Clock out (퇴근하기)',()=>act.out())]
+    :[btn('Clock out (퇴근하기)',()=>act.out(),'primary'),btn('Start break (휴게 시작)',act.rest)]));
+  const fix=$('fix'); fix.hidden=!stale;
+  if(stale){
+    const t=el('input',{type:'time',value:'18:00',className:'in',ariaLabel:'Clock-out time (퇴근 시각)'});
+    fix.replaceChildren(el('div',{className:'row'},`${k}: No clock-out recorded. Enter the time. (퇴근 기록이 없습니다. 퇴근 시각을 입력하세요.)`,t,
+      btn('Set (퇴근 처리)',()=>{const at=new Date(`${k}T${t.value}`).getTime();
+        if(!(at>d.in))return alert('Clock-out must be later than clock-in ('+hm(d.in)+').\n(퇴근 시각이 출근 시각보다 늦어야 합니다.)');act.out(at)},'small')));
+  }
+}
+function renderWeek(){
+  const mon=thisMonday();
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return{k:dkey(d),dow:EN[d.getDay()]+' '+DOW[d.getDay()],ms:workedMs(mine(dkey(d)))}});
+  const max=Math.max(8*H,...days.map(d=>d.ms)), sum=days.reduce((a,d)=>a+d.ms,0);
+  $('bars').replaceChildren(...days.map(d=>el('div',{className:'bar'+(d.k===dkey()?' today':''),title:`${d.k} ${dur(d.ms)}`},
+    el('span',{textContent:d.ms?(d.ms/H).toFixed(1):''}),el('i',{style:`height:${d.ms/max*100}%`}),d.dow)));
+  $('meter').style.width=Math.min(100,sum/(me.goal_hours*H)*100)+'%';
+  $('weeksum').textContent=`Total (합계) ${dur(sum)} · Goal (주 목표) ${me.goal_hours}h`;
+}
+function renderTeam(){
+  $('team').replaceChildren(...team().map(p=>{const k=Object.keys(A).filter(x=>x.startsWith(p.id+'|')&&isOpen(A[x])).sort()[0]?.split('|')[1]||dkey(), d=A[p.id+'|'+k], st=state(d);
+    return el('div',{className:'who'},el('span',{},el('b',{textContent:p.name}),' ',el('span',{className:'badge '+st[1],textContent:st[0]})),
+      el('small',{textContent:d?`In (출근) ${hm(d.in)}${d.out?' · Out (퇴근) '+hm(d.out):''}${otText(d)} · Worked (근무) ${dur(workedMs(d))}`:'No record today (오늘 기록 없음)'}))}));
+}
+const monthDays=id=>Object.keys(A).filter(x=>x.startsWith(id+'|'+M)).sort().map(x=>({k:x.split('|')[1],...A[x]}));
+const tile=(label,value)=>el('div',{className:'tile'},el('small',{textContent:label}),el('b',{textContent:value}));
+const leftText=p=>{const used=leaveUsed(p,L,M);return+(p.leave_days-used).toFixed(2)};
+function renderDash(){
+  $('stats').replaceChildren(...team().map(p=>{const s=stats(monthDays(p.id));
+    return el('div',{className:'card'},el('h2',{textContent:p.name}),el('div',{className:'tiles'},
+      tile('Avg in (평균 출근)',mm(s.avgIn)),tile('Avg out (평균 퇴근)',mm(s.avgOut)),tile('Days worked (근무일)',s.n),
+      tile('Total (총 근무)',dur(s.total)),tile('Overtime (초과근무)',dur(s.ot)),tile('Leave days left (남은 연차)',leftText(p))))}));
+  const rows=team().flatMap(p=>monthDays(p.id).map(d=>({p,d}))).sort((a,b)=>a.d.k<b.d.k?1:a.d.k>b.d.k?-1:0);
+  const edit=(d,key)=>el('input',{type:'time',className:'in',value:d[key]?hm(d[key]):'',ariaLabel:`${d.k} ${key==='in'?'In (출근)':'Out (퇴근)'}`,onchange(e){
+    if(!e.target.value){if(key==='in')return render();return put(d.k,{...d,out:null})}
+    let at=new Date(`${d.k}T${e.target.value}`).getTime();
+    if(key==='out'&&at<=d.in)at+=24*H; // 출근보다 이른 퇴근 시각은 자정을 넘긴 것으로 본다
+    if(key==='in'&&d.out&&at>=d.out){alert('Clock-in must be earlier than clock-out.\n(출근 시각이 퇴근 시각보다 빨라야 합니다.)');return render()}
+    put(d.k,{...d,[key]:at})}});
+  $('rows').replaceChildren(...(rows.length?rows.map(({p,d})=>{const own=p.id===uid,end=d.out??Date.now();
+    return el('tr',{},el('td',{textContent:`${d.k} (${dow(d.k)})`}),el('td',{textContent:p.name}),
+      el('td',{},own?edit(d,'in'):hm(d.in)),el('td',{},own?edit(d,'out'):d.out?hm(d.out):'Working (근무 중)'),
+      el('td',{textContent:dur(breakMs(d,end))}),el('td',{textContent:dur(otMs(d))}),el('td',{textContent:dur(workedMs(d))}),
+      el('td',{},...(own?[btn('Delete (삭제)',()=>confirm(`${d.k}: Delete this record? This cannot be undone.\n(근무 기록을 삭제할까요? 되돌릴 수 없습니다.)`)&&put(d.k,null),'small')]:[])));
+  }):[el('tr',{},el('td',{colSpan:8,className:'empty',textContent:'No records this month. (이 달의 기록이 없습니다.)'}))]));
+}
+const chip=(text,c)=>el('span',{className:'chip '+c,textContent:text,title:text});
+// 주간 일정 비교: 사람마다 한 줄씩 나란히 놓아 빈 시간이 눈에 보이게 한다
+const HS=7, HE=22, PX=28;
+function renderSched(){
+  const days=[...Array(7)].map((_,i)=>new Date(W.getFullYear(),W.getMonth(),W.getDate()+i)), end=new Date(W.getFullYear(),W.getMonth(),W.getDate()+7);
+  const T=team(), ev=ICS.flatMap(x=>eventsIn(x,W,end).map(e=>({...e,who:T.findIndex(p=>p.id===x.id)}))).filter(e=>e.who>=0), frees=[];
+  $('wkttl').textContent=`· ${dkey(days[0])} ~ ${dkey(days[6])}`;
+  const gut=(text)=>el('div',{className:'gut',textContent:text});
+  $('wk').replaceChildren(el('div'),
+    ...days.map(d=>el('div',{className:'dow'+(dkey(d)===dkey()?' nowd':''),textContent:`${d.getDate()} ${EN[d.getDay()]} ${DOW[d.getDay()]}`})),
+    gut('All day (종일)'),
+    ...days.map(d=>{const k=dkey(d);return el('div',{},
+      ...L.filter(l=>l.day===k).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
+      ...ev.filter(e=>e.allDay&&e.day===k).map(e=>chip(e.title,'p'+e.who)))}),
+    el('div',{className:'gut'},...[...Array(HE-HS)].map((_,i)=>el('div',{className:'hr',textContent:pad(HS+i)+':00'}))),
+    ...days.map(d=>{const d0=d.getTime(), busy=L.some(l=>l.day===dkey(d)&&+l.amount===1)?[[0,1440]]:[], col=el('div',{className:'daycol',style:`height:${(HE-HS)*PX}px`});
+      ev.filter(e=>!e.allDay).forEach(e=>{
+        const s=Math.max(0,(e.s-d0)/6e4), en=Math.min(1440,(e.e-d0)/6e4); if(en<=s)return;
+        busy.push([s,en]);
+        const top=Math.max(s,HS*60), bot=Math.min(en,HE*60); if(bot<=top)return;
+        col.append(el('div',{className:'blk p'+e.who,textContent:e.title,title:`${T[e.who].name} · ${hm(e.s)}–${hm(e.e)} · ${e.title}`,
+          style:`top:${(top-HS*60)/60*PX}px;height:${Math.max(13,(bot-top)/60*PX)}px;left:${e.who/T.length*100}%;width:${100/T.length}%`}))});
+      frees.push(freeSlots(busy,9*60,21*60));
+      return col}),
+    gut('Both free (둘 다 빔)'),
+    ...frees.map(f=>el('div',{className:'free',textContent:f.length?f.map(([a,b])=>`${mm(Math.round(a))}–${mm(Math.round(b))}`).join('\n'):'–'})));
+  $('wklegend').replaceChildren(...T.map((p,i)=>chip(p.name,'p'+i)),ICS.length?'From Google Calendar; free time shown for 09–21 (구글 캘린더 일정 기준, 빈 시간은 09–21시)':'Connect Google Calendar in Settings to see events (설정에서 구글 캘린더를 연동하면 일정이 보입니다)');
+}
+function renderCal(){
+  const [y,m]=M.split('-').map(Number), n=new Date(y,m,0).getDate(), from=new Date(y,m-1,1), to=new Date(y,m-1,n,23,59,59);
+  const seen=new Set(), G=ICS.flatMap(x=>eventsIn(x,from,to)).filter(e=>{const k=e.day+e.time+e.title;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.time<b.time?-1:1);
+  const cells=[...DOW].map((d,i)=>el('div',{className:'dow',textContent:EN[i]+' '+d}));
+  for(let i=0;i<from.getDay();i++)cells.push(el('div',{className:'cell off'}));
+  for(let i=1;i<=n;i++){const k=`${M}-${pad(i)}`;
+    cells.push(el('div',{className:'cell'+(k===dkey()?' now':'')},el('b',{textContent:i}),
+      ...L.filter(l=>l.day===k).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
+      ...team().flatMap(p=>A[p.id+'|'+k]?[chip(`${p.name} ${(workedMs(A[p.id+'|'+k])/H).toFixed(1)}h`,'w')]:[]),
+      ...G.filter(g=>g.day===k).map(g=>chip(`${g.time} ${g.title}`.trim(),'g'))));
+  }
+  $('cal').replaceChildren(...cells);
+  renderSched();
+  const my=L.filter(l=>l.user_id===uid&&l.day.startsWith(M.slice(0,me.leave_mode==='month'?7:4)));
+  $('myleaves').replaceChildren(...(my.length?my.map(l=>el('div',{className:'who'},el('span',{textContent:`${l.day} · ${LV[+l.amount]}${l.note?' · '+l.note:''}`}),
+    btn('Delete (삭제)',async()=>{if(!confirm(`${l.day}: Delete this leave?\n(휴가를 삭제할까요?)`))return;const {error}=await sb.from('leaves').delete().eq('id',l.id);error?fail(error):load()},'small')))
+    :[el('p',{className:'empty',textContent:'No leave in this period. (이 기간에 등록한 휴가가 없습니다.)'})]));
+  $('leavesum').replaceChildren(...team().map(p=>el('div',{className:'who'},el('b',{textContent:p.name}),
+    el('small',{textContent:`${p.leave_mode==='month'?M:M.slice(0,4)} · Granted (부여) ${p.leave_days} · Used (사용) ${leaveUsed(p,L,M)} · Left (남음) ${leftText(p)}`}))));
+}
+function fillSettings(){
+  if($('setform').contains(document.activeElement))return; // 입력 중인 값을 덮어쓰지 않는다
+  $('sname').value=me.name; $('smode').value=me.leave_mode; $('sdays').value=me.leave_days; $('sgoal').value=me.goal_hours;
+  $('icalstate').textContent=me.has_ical?'✓ Connected. Paste a new address to change it. (연동되어 있습니다. 바꾸려면 새 주소를 붙여 넣으세요.)':'Not connected yet. Follow the 4 steps below. (아직 연동되지 않았습니다. 아래 4단계를 따라 주세요.)';
+  $('icaloff').hidden=!me.has_ical;
+}
+function renderAdmin(){
+  $('admin').hidden=!me.is_admin; if(!me.is_admin)return;
+  const others=P.filter(p=>!p.is_admin);
+  $('members').replaceChildren(...(others.length?others.map(p=>el('div',{className:'who'},el('span',{},el('b',{textContent:p.name}),' ',el('small',{textContent:p.email}),' ',
+      el('span',{className:'badge '+(p.approved?'work':'rest'),textContent:p.approved?'Approved (승인됨)':'Pending (승인 대기)'})),
+    btn(p.approved?'Revoke (승인 취소)':'Approve (승인)',async()=>{if(p.approved&&!confirm(`Revoke approval for ${p.name}?\n(승인을 취소할까요?)`))return;
+      const {error}=await sb.rpc('approve_member',{uid:p.id,ok:!p.approved});error?fail(error):load()},p.approved?'small':'small primary')))
+    :[el('p',{className:'empty',textContent:'No other members yet. (아직 가입한 다른 회원이 없습니다.)'})]));
+}
+function tick(){
+  const n=new Date();
+  $('clock').textContent=`${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  if(me?.approved)$('worked').textContent=dur(workedMs(mine(curKey())));
+}
+function render(){
+  const n=new Date();
+  $('hello').textContent=(n.getHours()<12?'Good morning, @ (좋은 아침입니다)':n.getHours()<18?'Steady as you go, @ (오늘도 차분하게)':'Time to wrap up, @ (마무리할 시간입니다)').replace('@',me.name);
+  $('today').textContent=n.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+` (${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 ${DOW[n.getDay()]}요일)`;
+  // 관리자에게 승인 대기 회원을 첫 화면에서 알린다
+  const pend=me.is_admin?P.filter(x=>!x.approved).length:0;
+  $('pend').hidden=!pend; $('pend').textContent=`${pend} member(s) waiting for your approval — tap to review (승인 대기 ${pend}명 — 눌러서 승인하기)`;
+  $('whoami').textContent=`${me.name} · ${me.email}`;
+  document.querySelectorAll('[data-month]').forEach(i=>{if(i!==document.activeElement)i.value=M});
+  renderPunch();renderWeek();renderTeam();renderDash();renderCal();renderAdmin();tick();
+}
+const show=id=>['gate','reset','wait','app'].forEach(x=>$(x).hidden=x!==id);
+
+// ---- 이벤트 ----
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+b.dataset.view);
+});
+document.querySelectorAll('[data-month]').forEach(i=>i.onchange=()=>{if(i.value){M=i.value;load()}});
+$('wkprev').onclick=()=>{W.setDate(W.getDate()-7);renderSched()};
+$('wknext').onclick=()=>{W.setDate(W.getDate()+7);renderSched()};
+$('wknow').onclick=()=>{W=thisMonday();renderSched()};
+document.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>sb.auth.signOut());
+$('swap').onclick=()=>{signup=!signup;$('lname').hidden=!signup;$('aname').required=signup;$('ago').textContent=signup?'Sign up (가입 신청)':'Log in (로그인)';
+  $('swaptxt').textContent=signup?'Have an account? (이미 가입하셨나요?)':'First time? (처음이신가요?)';$('swap').textContent=signup?'Log in (로그인)':'Sign up (회원가입)';
+  $('apass').autocomplete=signup?'new-password':'current-password';$('gmsg').textContent=''};
+$('auth').onsubmit=async e=>{e.preventDefault();
+  const email=$('aemail').value.trim(), password=$('apass').value;
+  const {data,error}=signup?await sb.auth.signUp({email,password,options:{data:{name:$('aname').value.trim()},emailRedirectTo:here}}):await sb.auth.signInWithPassword({email,password});
+  $('gmsg').textContent=error?(/invalid login/i.test(error.message)?'Wrong email or password. (이메일 또는 비밀번호가 맞지 않습니다.)':/not confirmed/i.test(error.message)?'Please click the confirmation link in your email first. (메일로 받은 확인 링크를 먼저 눌러 주세요.)':error.message)
+    :signup&&!data.session?'Confirmation email sent. Click the link, then log in. (확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.)':'';
+};
+$('addleave').onsubmit=async e=>{e.preventDefault();
+  const {error}=await sb.from('leaves').upsert({user_id:uid,day:$('lday').value,amount:+$('lamt').value,note:$('lnote').value.trim()||null},{onConflict:'user_id,day'});
+  if(error)return fail(error); e.target.reset(); load()};
+async function saveProfile(patch,msg=$('smsg')){
+  const {error}=await sb.from('profiles').update(patch).eq('id',uid);
+  msg.textContent=error?(/check/.test(error.message)?'Only a Google Calendar secret iCal address is accepted. (구글 캘린더의 iCal 비공개 주소만 넣을 수 있습니다.)':error.message):'Saved. (저장했습니다.)';
+  if(!error){document.activeElement.blur();await load();if('ical_url'in patch)loadCalendar()}
+}
+$('setform').onsubmit=e=>{e.preventDefault();
+  saveProfile({name:$('sname').value.trim(),leave_mode:$('smode').value,leave_days:+$('sdays').value,goal_hours:+$('sgoal').value})};
+$('icalform').onsubmit=async e=>{e.preventDefault();await saveProfile({ical_url:$('sical').value.trim()},$('imsg'));if(me.has_ical)$('sical').value=''};
+$('pend').onclick=()=>document.querySelector('[data-view=set]').click();
+$('icaloff').onclick=()=>confirm('Disconnect Google Calendar?\n(구글 캘린더 연결을 해제할까요?)')&&saveProfile({ical_url:null},$('imsg'));
+
+$('forgot').onclick=async()=>{
+  const email=$('aemail').value.trim();
+  if(!email)return $('gmsg').textContent='Enter your email above first. (위 칸에 이메일을 먼저 입력하세요.)';
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:here});
+  $('gmsg').textContent=error?error.message:'If that email is registered, a reset link is on its way. (가입된 이메일이면 재설정 링크를 보냈습니다.)';
+};
+$('newpw').onsubmit=async e=>{e.preventDefault();
+  const {error}=await sb.auth.updateUser({password:$('npass').value});
+  if(error)return $('rmsg').textContent=error.message;
+  recovering=false; e.target.reset(); load()};
+
+if(!sb){$('gmsg').textContent='Setup needed: add the Supabase URL and key to config.js. (config.js에 Supabase 주소와 공개 키를 넣어야 시작할 수 있습니다.)';$('ago').disabled=true}
+else{
+  // 이 콜백 안에서 바로 Supabase를 부르면 멈출 수 있어 한 박자 늦춘다
+  sb.auth.onAuthStateChange((ev,s)=>{const was=uid;uid=s?.user.id||null;
+    if(ev==='PASSWORD_RECOVERY')recovering=true; // 재설정 메일의 링크로 들어온 경우
+    setTimeout(async()=>{if(!uid)return show('gate');if(recovering)return show('reset');if(ev==='TOKEN_REFRESHED')return;await load();if(was!==uid&&me?.approved)loadCalendar()})});
+  // 다른 기기에서 찍은 기록을 덮어쓰지 않도록, 화면으로 돌아오면 바로 새로 읽는다
+  document.addEventListener('visibilitychange',()=>{if(!uid||document.hidden)return;load(true);if(me?.approved&&Date.now()-calAt>9e5)loadCalendar()});
+  setInterval(tick,1000);setInterval(()=>uid&&!document.hidden&&load(true),3e5); // 화면이 보일 때만, 5분마다. 버튼을 누르거나 화면으로 돌아오면 따로 새로 읽는다
+}
+</script>
+</body>
+</html>
