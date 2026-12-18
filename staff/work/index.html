@@ -200,8 +200,9 @@ button.banner{display:block;width:100%;text-align:left;border:0;font-weight:700}
       <div class="row between"><div><h1>Calendar &amp; Leave <span class="en">(달력·휴가)</span></h1><p class="sub">Work hours, leave and Google Calendar events in one calendar.<br>(근무, 휴가, 구글 캘린더 일정을 한 달력에서 봅니다.)</p></div>
         <input class="in" type="month" data-month aria-label="Month (조회 월)"></div>
       <div class="card">
+        <div class="row" id="who" role="group" aria-label="Whose calendar (누구 일정)" style="margin-bottom:12px"></div>
         <div class="cal" id="cal"></div>
-        <p class="legend"><span class="chip w">Work hours (근무시간)</span><span class="chip l">Leave (휴가)</span><span class="chip g">Google Calendar (구글 캘린더)</span><span id="gnote"></span></p>
+        <p class="legend"><span class="chip w">Work hours (근무시간)</span><span class="chip l">Leave (휴가)</span><span id="callegend"></span><span id="gnote"></span></p>
       </div>
       <div class="card">
         <div class="row between" style="margin-bottom:10px">
@@ -344,6 +345,11 @@ const sb=window.SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL
 const thisMonday=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7)};
 let uid=null, me=null, P=[], A={}, L=[], ICS=[], calAt=0, recovering=false, M=dkey().slice(0,7), W=thisMonday(), signup=false;
 const team=()=>P.filter(p=>p.approved);
+// 달력에 누구 것을 보일지: me(나) / other(상대) / both(둘 다). 마지막 선택을 이 기기에 기억한다
+let VIEW='me'; try{VIEW=localStorage.getItem('work.calview')||'me'}catch{}
+const shown=()=>{const o=team().filter(p=>p.id!==uid);return VIEW==='both'?team():VIEW==='other'&&o.length?o:[me]};
+const shownHas=id=>shown().some(p=>p.id===id);
+const colorOf=id=>'p'+team().findIndex(p=>p.id===id); // 사람마다 색을 고정한다
 // 같은 기간의 일정 목록은 한 번만 계산해 둔다. 캘린더를 새로 받으면 비운다
 const evCache=new Map();
 const eventsIn=(x,from,to)=>{const k=x.id+'|'+from.getTime()+'|'+to.getTime();if(!evCache.has(k))evCache.set(k,icsEvents(x.ev,from,to));return evCache.get(k)};
@@ -453,41 +459,46 @@ const chip=(text,c)=>el('span',{className:'chip '+c,textContent:text,title:text}
 const HS=7, HE=22, PX=28;
 function renderSched(){
   const days=[...Array(7)].map((_,i)=>new Date(W.getFullYear(),W.getMonth(),W.getDate()+i)), end=new Date(W.getFullYear(),W.getMonth(),W.getDate()+7);
-  const T=team(), ev=ICS.flatMap(x=>eventsIn(x,W,end).map(e=>({...e,who:T.findIndex(p=>p.id===x.id)}))).filter(e=>e.who>=0), frees=[];
+  const T=shown(), ev=ICS.flatMap(x=>eventsIn(x,W,end).map(e=>({...e,who:T.findIndex(p=>p.id===x.id),c:colorOf(x.id)}))).filter(e=>e.who>=0), frees=[];
   $('wkttl').textContent=`· ${dkey(days[0])} ~ ${dkey(days[6])}`;
   const gut=(text)=>el('div',{className:'gut',textContent:text});
   $('wk').replaceChildren(el('div'),
     ...days.map(d=>el('div',{className:'dow'+(dkey(d)===dkey()?' nowd':''),textContent:`${d.getDate()} ${EN[d.getDay()]} ${DOW[d.getDay()]}`})),
     gut('All day (종일)'),
     ...days.map(d=>{const k=dkey(d);return el('div',{},
-      ...L.filter(l=>l.day===k).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
-      ...ev.filter(e=>e.allDay&&e.day===k).map(e=>chip(e.title,'p'+e.who)))}),
+      ...L.filter(l=>l.day===k&&shownHas(l.user_id)).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
+      ...ev.filter(e=>e.allDay&&e.day===k).map(e=>chip(e.title,e.c)))}),
     el('div',{className:'gut'},...[...Array(HE-HS)].map((_,i)=>el('div',{className:'hr',textContent:pad(HS+i)+':00'}))),
-    ...days.map(d=>{const d0=d.getTime(), busy=L.some(l=>l.day===dkey(d)&&+l.amount===1)?[[0,1440]]:[], col=el('div',{className:'daycol',style:`height:${(HE-HS)*PX}px`});
+    ...days.map(d=>{const d0=d.getTime(), busy=L.some(l=>l.day===dkey(d)&&+l.amount===1&&shownHas(l.user_id))?[[0,1440]]:[], col=el('div',{className:'daycol',style:`height:${(HE-HS)*PX}px`});
       ev.filter(e=>!e.allDay).forEach(e=>{
         const s=Math.max(0,(e.s-d0)/6e4), en=Math.min(1440,(e.e-d0)/6e4); if(en<=s)return;
         busy.push([s,en]);
         const top=Math.max(s,HS*60), bot=Math.min(en,HE*60); if(bot<=top)return;
-        col.append(el('div',{className:'blk p'+e.who,textContent:e.title,title:`${T[e.who].name} · ${hm(e.s)}–${hm(e.e)} · ${e.title}`,
+        col.append(el('div',{className:'blk '+e.c,textContent:e.title,title:`${T[e.who].name} · ${hm(e.s)}–${hm(e.e)} · ${e.title}`,
           style:`top:${(top-HS*60)/60*PX}px;height:${Math.max(13,(bot-top)/60*PX)}px;left:${e.who/T.length*100}%;width:${100/T.length}%`}))});
       frees.push(freeSlots(busy,9*60,21*60));
       return col}),
-    gut('Both free (둘 다 빔)'),
+    gut(T.length>1?'Both free (둘 다 빔)':'Free (빈 시간)'),
     ...frees.map(f=>el('div',{className:'free',textContent:f.length?f.map(([a,b])=>`${mm(Math.round(a))}–${mm(Math.round(b))}`).join('\n'):'–'})));
-  $('wklegend').replaceChildren(...T.map((p,i)=>chip(p.name,'p'+i)),ICS.length?'From Google Calendar; free time shown for 09–21 (구글 캘린더 일정 기준, 빈 시간은 09–21시)':'Connect Google Calendar in Settings to see events (설정에서 구글 캘린더를 연동하면 일정이 보입니다)');
+  $('wklegend').replaceChildren(...T.map(p=>chip(p.name,colorOf(p.id))),ICS.length?'From Google Calendar; free time shown for 09–21 (구글 캘린더 일정 기준, 빈 시간은 09–21시)':'Connect Google Calendar in Settings to see events (설정에서 구글 캘린더를 연동하면 일정이 보입니다)');
 }
 function renderCal(){
   const [y,m]=M.split('-').map(Number), n=new Date(y,m,0).getDate(), from=new Date(y,m-1,1), to=new Date(y,m-1,n,23,59,59);
-  const seen=new Set(), G=ICS.flatMap(x=>eventsIn(x,from,to)).filter(e=>{const k=e.day+e.time+e.title;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.time<b.time?-1:1);
+  const seen=new Set(), G=ICS.filter(x=>shownHas(x.id)).flatMap(x=>eventsIn(x,from,to).map(e=>({...e,c:colorOf(x.id)}))).filter(e=>{const k=e.day+e.time+e.title;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.time<b.time?-1:1);
   const cells=[...DOW].map((d,i)=>el('div',{className:'dow',textContent:EN[i]+' '+d}));
   for(let i=0;i<from.getDay();i++)cells.push(el('div',{className:'cell off'}));
   for(let i=1;i<=n;i++){const k=`${M}-${pad(i)}`;
     cells.push(el('div',{className:'cell'+(k===dkey()?' now':'')},el('b',{textContent:i}),
-      ...L.filter(l=>l.day===k).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
-      ...team().flatMap(p=>A[p.id+'|'+k]?[chip(`${p.name} ${(workedMs(A[p.id+'|'+k])/H).toFixed(1)}h`,'w')]:[]),
-      ...G.filter(g=>g.day===k).map(g=>chip(`${g.time} ${g.title}`.trim(),'g'))));
+      ...L.filter(l=>l.day===k&&shownHas(l.user_id)).map(l=>chip(`${nameOf(l.user_id)} ${LV[+l.amount]}`,'l')),
+      ...shown().flatMap(p=>A[p.id+'|'+k]?[chip(`${p.name} ${(workedMs(A[p.id+'|'+k])/H).toFixed(1)}h`,'w')]:[]),
+      ...G.filter(g=>g.day===k).map(g=>chip(`${g.time} ${g.title}`.trim(),g.c))));
   }
   $('cal').replaceChildren(...cells);
+  const others=team().filter(x=>x.id!==uid), pick=(v,label)=>el('button',{type:'button',className:'btn small'+(v===VIEW?' primary':''),textContent:label,ariaPressed:String(v===VIEW),
+    onclick(){VIEW=v;try{localStorage.setItem('work.calview',v)}catch{}renderCal()}});
+  $('who').hidden=!others.length;
+  $('who').replaceChildren(pick('me','Me (나)'),...(others.length?[pick('other',others.map(x=>x.name).join(', ')),pick('both','Both (둘 다)')]:[]));
+  $('callegend').replaceChildren(...shown().map(x=>chip(x.name+' · Google Calendar',colorOf(x.id))));
   renderSched();
   const my=L.filter(l=>l.user_id===uid&&l.day.startsWith(M.slice(0,me.leave_mode==='month'?7:4)));
   $('myleaves').replaceChildren(...(my.length?my.map(l=>el('div',{className:'who'},el('span',{textContent:`${l.day} · ${LV[+l.amount]}${l.note?' · '+l.note:''}`}),
